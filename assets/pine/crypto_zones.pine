@@ -1,6 +1,6 @@
 // TradingView Pine Script - Crypto next-cycle (C5) zones (BTC/ETH/XRP/SOL/MSTR/WGMI)
-// Generated: 2026-11-30 by scripts/export_tradingview_pine.py
-// Sources: data/processed/next_cycle_zones.csv, data/processed/alt_next_cycle_zones.csv
+// Generated: 2026-12-01 by scripts/export_tradingview_pine.py
+// Sources: data/processed/next_cycle_zones.csv, data/processed/alt_next_cycle_zones.csv, data/events.csv
 // Open chart: BITSTAMP:BTCUSD / COINBASE:ETHUSD / BINANCE:XRPUSDT / BINANCE:SOLUSDT / NASDAQ:MSTR / ARCA:WGMI (1D)
 // Zones auto-select via syminfo.basecurrency (crypto) or syminfo.ticker (MSTR, WGMI); non-model symbols draw nothing.
 //@version=6
@@ -86,7 +86,13 @@ f_volTopDailyOK() =>
     trendOk = not volTopTrendFilter or close > ta.sma(close, 200)
     not na(z) and z >= volTopThr and trendOk
 
-volTopDailyArr = request.security_lower_tf(syminfo.tickerid, "D", f_volTopDailyOK())
+// The daily detector only works when the chart timeframe is DAILY or higher.
+// Requesting a lower timeframe from an intraday chart raises a runtime error
+// that aborts the whole script -- which silently removed the zones and the
+// halving lines on 1h/4h charts. Guard the call so it never happens.
+var volTopDailyArr = array.new_bool(0)
+if timeframe.in_seconds() >= 86400
+    volTopDailyArr := request.security_lower_tf(syminfo.tickerid, "D", f_volTopDailyOK())
 bool volTopQual = timeframe.isdaily ? f_volTopDailyOK() : (array.size(volTopDailyArr) > 0 and array.includes(volTopDailyArr, true))
 
 float volTopBarDays = math.max(1.0, timeframe.in_seconds(timeframe.period) / 86400.0)
@@ -104,15 +110,57 @@ plotshape(showVolTop and volTopFiltered, title="Relevant volume spike - possible
 alertcondition(showVolTop and volTopFiltered, title="Relevant volume spike - possible top", message="Relevant volume spike fired - possible top within +/-15 days (unconfirmed, false positives common)")
 
 const string OPACITY_GROUP = "Element opacity (Style tab not available for drawings)"
-int boxesFillInput = input.int(95, "Zone fill transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
-int boxesBorderInput = input.int(85, "Zone border transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
-int outerFillInput = input.int(98, "Outer (extended) zone fill transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int boxesFillInput = input.int(75, "Zone fill transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int boxesBorderInput = input.int(75, "Zone border transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int outerFillInput = input.int(85, "Outer (extended) zone fill transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
 int outerBorderInput = input.int(85, "Outer (extended) zone border transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
-int linesInput = input.int(0, "Reference lines transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
-int labelsInput = input.int(0, "Labels transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
-int labelsTextInput = input.int(0, "Label text transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int linesInput = input.int(80, "Reference lines transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int labelsInput = input.int(80, "Labels transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
+int labelsTextInput = input.int(80, "Label text transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
 
+// ---- Halving markers (thin vertical rays, one per halving date) ----
+const string HALVING_GROUP = "Halving lines"
+bool  showHalvings  = input.bool(true, "Show halving lines", group=HALVING_GROUP)
+color halvingCol    = input.color(#22c55e, "Halving line color", group=HALVING_GROUP)
+int   halvingWidth  = input.int(2, "Halving line width", minval = 1, maxval = 5, group=HALVING_GROUP)
+
+// next-halving corner marker (visible on any date range)
+var table halvingTbl = table.new(position.top_right, 2, 1, bgcolor=color.new(#0b0d10, 25), frame_color=color.new(#787b86, 60), frame_width=1)
+
+// ---- Halving markers (thin vertical rays, one per halving date) ----
+// y-range = the charted asset's own traded range (highest/lowest over
+// 5000 bars), with NO padding. Vela's PineTS runtime exposes no
+// visible-pane price bounds, and any multiplier (the old *1.1 / *0.9)
+// invents a price the asset never traded at -- Vela folds every
+// yloc.price primitive into the axis, so *1.1 on a $272k all-time high
+// forces a 300k axis and squashes the candles into the bottom sliver.
+float hlTop = ta.highest(high, 5000)
+float hlBot = ta.lowest(low, 5000)
+
+// past halvings: full-height ray at the exact timestamp, drawn once
+var bool hlRaysDrawn = false
+if showHalvings and barstate.islast and not hlRaysDrawn
+    hlRaysDrawn := true
+    line.new(timestamp(2012,11,28), hlBot, timestamp(2012,11,28), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
+    line.new(timestamp(2016,7,9), hlBot, timestamp(2016,7,9), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
+    line.new(timestamp(2020,5,11), hlBot, timestamp(2020,5,11), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
+    line.new(timestamp(2024,4,20), hlBot, timestamp(2024,4,20), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
+
+// next halving: its bar does not exist yet, so its own date is off the
+// right edge. It lives on the live edge instead -- the one fixed point
+// every range shares; the corner table carries its date and countdown.
+int halvingDays = int((timestamp(2028,4,1) - time) / 86400000.0)
+float hlEdgeX = time - timeframe.in_seconds(timeframe.period) * 6
+var int hlNextMarked = na
+if showHalvings and barstate.islast and halvingDays > 0 and (na(hlNextMarked) or bar_index > hlNextMarked)
+    hlNextMarked := bar_index
+    line.new(hlEdgeX, hlBot, hlEdgeX, hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
 if barstate.islast
+    if showHalvings
+
+        // next halving summary; the per-bar band cannot reach a date with no bar
+        table.cell(halvingTbl, 0, 0, "NEXT HALVING", text_color=color.new(color.gray, 20), text_size=size.tiny)
+        table.cell(halvingTbl, 1, 0, "H5 ~2028-04-01 (proj)  " + (halvingDays > 0 ? str.tostring(halvingDays) + "d" : "passed"), text_color=halvingCol, text_size=size.tiny)
     if syminfo.basecurrency == "BTC"
         // BTC: observed C4 top (projection anchor)
         line.new(timestamp(2009,1,1), 124728, timestamp(2036,1,1), 124728, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(c4Col, linesInput), width=1)
