@@ -4,7 +4,7 @@
 // Open chart: BITSTAMP:BTCUSD / COINBASE:ETHUSD / BINANCE:XRPUSDT / BINANCE:SOLUSDT / NASDAQ:MSTR / ARCA:WGMI (1D)
 // Zones auto-select via syminfo.basecurrency (crypto) or syminfo.ticker (MSTR, WGMI); non-model symbols draw nothing.
 //@version=6
-indicator("Crypto Cycle Zones (model)", overlay=true, max_boxes_count=200, max_labels_count=100, max_lines_count=50)
+indicator("Crypto Cycle Zones (model) b1e1cc", overlay=true, max_boxes_count=200, max_labels_count=100, max_lines_count=50)
 
 // ---- Zone colors (pickers; transparency applied below) ----
 const string ZONE_COLORS_GROUP = "Zone colors"
@@ -118,43 +118,26 @@ int linesInput = input.int(80, "Reference lines transparency (0 = solid)", minva
 int labelsInput = input.int(80, "Labels transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
 int labelsTextInput = input.int(80, "Label text transparency (0 = solid)", minval = 0, maxval = 100, group = OPACITY_GROUP)
 
-// ---- Halving markers (thin vertical rays, one per halving date) ----
+// ---- Halving markers (one vertical line per halving date) ----
 const string HALVING_GROUP = "Halving lines"
 bool  showHalvings  = input.bool(true, "Show halving lines", group=HALVING_GROUP)
 color halvingCol    = input.color(#22c55e, "Halving line color", group=HALVING_GROUP)
-int   halvingWidth  = input.int(2, "Halving line width", minval = 1, maxval = 5, group=HALVING_GROUP)
+int   halvingBgTransp = input.int(92, "Halving transparency (92 = same as the volume-spike marker)", minval = 0, maxval = 100, group = OPACITY_GROUP)
 
 // next-halving corner marker (visible on any date range)
 var table halvingTbl = table.new(position.top_right, 2, 1, bgcolor=color.new(#0b0d10, 25), frame_color=color.new(#787b86, 60), frame_width=1)
 
-// ---- Halving markers (thin vertical rays, one per halving date) ----
-// y-range = the charted asset's own traded range (highest/lowest over
-// 5000 bars), with NO padding. Vela's PineTS runtime exposes no
-// visible-pane price bounds, and any multiplier (the old *1.1 / *0.9)
-// invents a price the asset never traded at -- Vela folds every
-// yloc.price primitive into the axis, so *1.1 on a $272k all-time high
-// forces a 300k axis and squashes the candles into the bottom sliver.
-float hlTop = ta.highest(high, 5000)
-float hlBot = ta.lowest(low, 5000)
+// ---- Halving markers: same marker as the volume-spike band ----
+int hlBarMs = math.max(1, nz(time - time[1], 1))
+bool hl1 = time <= timestamp(2012,11,28) and timestamp(2012,11,28) < time + hlBarMs
+bool hl2 = time <= timestamp(2016,7,9) and timestamp(2016,7,9) < time + hlBarMs
+bool hl3 = time <= timestamp(2020,5,11) and timestamp(2020,5,11) < time + hlBarMs
+bool hl4 = time <= timestamp(2024,4,20) and timestamp(2024,4,20) < time + hlBarMs
+bool hl5 = time <= timestamp(2028,4,1) and timestamp(2028,4,1) < time + hlBarMs
 
-// past halvings: full-height ray at the exact timestamp, drawn once
-var bool hlRaysDrawn = false
-if showHalvings and barstate.islast and not hlRaysDrawn
-    hlRaysDrawn := true
-    line.new(timestamp(2012,11,28), hlBot, timestamp(2012,11,28), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
-    line.new(timestamp(2016,7,9), hlBot, timestamp(2016,7,9), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
-    line.new(timestamp(2020,5,11), hlBot, timestamp(2020,5,11), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
-    line.new(timestamp(2024,4,20), hlBot, timestamp(2024,4,20), hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
+bgcolor(showHalvings and (hl1 or hl2 or hl3 or hl4 or hl5) ? color.new(halvingCol, halvingBgTransp) : na, title="Halving")
 
-// next halving: its bar does not exist yet, so its own date is off the
-// right edge. It lives on the live edge instead -- the one fixed point
-// every range shares; the corner table carries its date and countdown.
 int halvingDays = int((timestamp(2028,4,1) - time) / 86400000.0)
-float hlEdgeX = time - timeframe.in_seconds(timeframe.period) * 6
-var int hlNextMarked = na
-if showHalvings and barstate.islast and halvingDays > 0 and (na(hlNextMarked) or bar_index > hlNextMarked)
-    hlNextMarked := bar_index
-    line.new(hlEdgeX, hlBot, hlEdgeX, hlTop, xloc=xloc.bar_time, style=line.style_solid, color=color.new(halvingCol, 0), width=halvingWidth)
 if barstate.islast
     if showHalvings
 
@@ -169,6 +152,10 @@ if barstate.islast
         // BTC: reference levels (model centers)
         line.new(timestamp(2009,1,1), 43081, timestamp(2036,1,1), 43081, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 262873, timestamp(2036,1,1), 262873, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
+
+        // BTC: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 14798, timestamp(2028,4,1), 508324.5, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
 
         // BTC: average prediction markers
         label.new(timestamp(2026,10,22), 43081, "B4 $43.1k", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
@@ -198,6 +185,10 @@ if barstate.islast
         line.new(timestamp(2009,1,1), 1679.5389, timestamp(2036,1,1), 1679.5389, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 103350.933, timestamp(2036,1,1), 103350.933, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
 
+        // ETH: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 576.909, timestamp(2028,4,1), 285079.4339, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
+
         // ETH: average prediction markers
         label.new(timestamp(2026,8,5), 1679.5389, "B4 $1.68k", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
         label.new(timestamp(2029,9,16), 103350.933, "C5 $103.4k", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(topCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
@@ -225,6 +216,10 @@ if barstate.islast
         // XRP: reference levels (model centers)
         line.new(timestamp(2009,1,1), 0.8437, timestamp(2036,1,1), 0.8437, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 5.7444, timestamp(2036,1,1), 5.7444, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
+
+        // XRP: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 0.3881, timestamp(2028,4,1), 12.3084, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
 
         // XRP: average prediction markers
         label.new(timestamp(2026,5,19), 0.8437, "B4 $0.8437", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
@@ -254,6 +249,10 @@ if barstate.islast
         line.new(timestamp(2009,1,1), 62.1371, timestamp(2036,1,1), 62.1371, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 423.0531, timestamp(2036,1,1), 423.0531, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
 
+        // SOL: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 28.5795, timestamp(2028,4,1), 906.4668, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
+
         // SOL: average prediction markers
         label.new(timestamp(2026,11,29), 62.1371, "B4 $62.14", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
         label.new(timestamp(2029,5,14), 423.0531, "C5 $423.05", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(topCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
@@ -282,6 +281,10 @@ if barstate.islast
         line.new(timestamp(2009,1,1), 112.4315, timestamp(2036,1,1), 112.4315, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 765.4768, timestamp(2036,1,1), 765.4768, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
 
+        // MSTR: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 51.712, timestamp(2028,4,1), 1640.1708, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
+
         // MSTR: average prediction markers
         label.new(timestamp(2026,11,29), 112.4315, "B4 $112.43", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
         label.new(timestamp(2028,12,1), 765.4768, "C5 $765.48", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(topCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)
@@ -309,6 +312,10 @@ if barstate.islast
         // WGMI: reference levels (model centers)
         line.new(timestamp(2009,1,1), 17.1081, timestamp(2036,1,1), 17.1081, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(bottomCol, linesInput), width=1)
         line.new(timestamp(2009,1,1), 116.4783, timestamp(2036,1,1), 116.4783, xloc=xloc.bar_time, style=line.style_dotted, color=color.new(topCol, linesInput), width=1)
+
+        // WGMI: projected halving (no bar yet -> same marker, drawn as a ray)
+        if showHalvings and barstate.islast
+            line.new(timestamp(2028,4,1), 7.8687, timestamp(2028,4,1), 249.5754, xloc=xloc.bar_time, yloc=yloc.price, color=color.new(halvingCol, halvingBgTransp), width=2)
 
         // WGMI: average prediction markers
         label.new(timestamp(2027,7,24), 17.1081, "B4 $17.11", xloc=xloc.bar_time, yloc=yloc.price, style=label.style_diamond, color=color.new(bottomCol, labelsInput), textcolor=color.new(color.white, labelsTextInput), size=size.small)

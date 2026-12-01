@@ -1,14 +1,16 @@
 """Export next-cycle (C5) zone maps as a single TradingView Pine overlay.
 
-Reads the BTC zone map (data/processed/next_cycle_zones.csv) and the crypto
+Reads the BTC zone map (data/processed/next_cycle_zones.csv), the crypto
 alt zone maps (data/processed/alt_next_cycle_zones.csv, assets eth/xrp/sol/mstr/wgmi)
-and emits one self-contained Pine Script:
+and the halving calendar (data/events.csv), and emits one self-contained Pine
+Script:
 
   data/processed/tv_pine/crypto_zones.pine
 
 The script auto-selects zones per chart via syminfo.basecurrency: applied on
 any BTC / ETH / XRP / SOL chart (any exchange) it draws the matching zone map;
-symbols without a model zone draw nothing.
+symbols without a model zone draw nothing. The halving calendar is shared by
+every asset, so those vertical lines are drawn on all charts.
 
 Usage:
     python scripts/export_tradingview_pine.py
@@ -29,6 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 INPUT_BTC = PROCESSED / "next_cycle_zones.csv"
 INPUT_ALTS = PROCESSED / "alt_next_cycle_zones.csv"
+INPUT_EVENTS = ROOT / "data" / "events.csv"
 OUT_DIR = PROCESSED / "tv_pine"
 OUTPUT = OUT_DIR / "crypto_zones.pine"
 # Published copy — Jekyll excludes data/, so the site-facing script lives in
@@ -102,7 +105,101 @@ def level_line(y: float, color: str) -> str:
     )
 
 
-def asset_block(asset: str, zones: dict, guard: str | None = None) -> list[str]:
+def _is_projected(h: dict) -> bool:
+    """events.csv flags a projected date in reason_code (source stays the
+    block-explorer name), so accept it in either column."""
+    return any(
+        str(h.get(col, "")).strip().lower() == "projected"
+        for col in ("reason_code", "source")
+    )
+
+
+def halving_dates(halvings: list[dict]) -> list[str]:
+    """Every halving date, observed and projected, in order."""
+    return [str(h["date"]) for h in sorted(halvings, key=lambda h: str(h["date"]))]
+
+
+def halving_block(halvings: list[dict], today=None) -> list[str]:
+    """Halving markers: the SAME marker the top-volume spike already uses.
+
+    A halving is one `bgcolor(..., color.new(col, 92))` column on the bar that
+    carries its date -- the identical primitive, transparency and width as the
+    "Top-risk window (relevant volume spike)" marker on line 108, because that
+    is the marker the chart was tuned around and the two should be
+    indistinguishable in style.
+
+    The projected halving sits on a date with no bar, so no bar can carry a
+    band there; it is drawn in asset_block() as a line.new() at the SAME colour
+    and the SAME transparency input, so it reads as the same marker rather than
+    a brighter special case.
+
+    No labels: the text boxes were visual noise on top of the price action. The
+    date and countdown live in the corner table.
+    """
+    import datetime as _dt
+    today = today or _dt.datetime.now()
+    dates = halving_dates(halvings)
+
+    lines = [
+        "// ---- Halving markers: same marker as the volume-spike band ----",
+        # Bar width from the DATA, not timeframe.in_seconds(): that returns 0 on
+        # some Vela timeframes, which makes the containment test unsatisfiable and
+        # silently draws nothing.
+        "int hlBarMs = math.max(1, nz(time - time[1], 1))",
+    ]
+    for i, d in enumerate(dates, start=1):
+        t = ts(d)
+        lines.append(f"bool hl{i} = time <= {t} and {t} < time + hlBarMs")
+
+    cond = " or ".join(f"hl{i}" for i in range(1, len(dates) + 1))
+    lines += [
+        "",
+        f'bgcolor(showHalvings and ({cond}) ? color.new(halvingCol, halvingBgTransp) : na, '
+        'title="Halving")',
+    ]
+
+    d = next_halving_date(halvings, today)
+    if d:
+        lines += ["", f"int halvingDays = int(({ts(d)} - time) / 86400000.0)"]
+    return lines
+
+
+def halving_table_block(halvings: list[dict], today=None) -> list[str]:
+    """Next-halving corner table: the always-visible summary for ranges that hold
+    no halving bar at all (the usual 6M/1Y case). `halvingDays` is emitted by
+    halving_block(), which runs at global scope."""
+    import datetime as _dt
+    today = today or _dt.datetime.now()
+    nxt = next(
+        (h for h in halvings
+         if _dt.datetime.strptime(str(h["date"]), "%Y-%m-%d").date() >= today.date()),
+        None,
+    )
+    if not nxt:
+        return []
+    shown = f"{nxt['label']} {'~' if _is_projected(nxt) else ''}{nxt['date']}{' (proj)' if _is_projected(nxt) else ''}"
+    return [
+        "",
+        "// next halving summary; the per-bar band cannot reach a date with no bar",
+        'table.cell(halvingTbl, 0, 0, "NEXT HALVING", text_color=color.new(color.gray, 20), text_size=size.tiny)',
+        'table.cell(halvingTbl, 1, 0, "' + shown + '  " + (halvingDays > 0 ? str.tostring(halvingDays) + "d" : "passed"), '
+        "text_color=halvingCol, text_size=size.tiny)",
+    ]
+
+def next_halving_date(halvings: list[dict], today=None) -> str | None:
+    """The next halving's date string, or None when the calendar has run out."""
+    import datetime as _dt
+    today = today or _dt.datetime.now()
+    nxt = next(
+        (h for h in halvings
+         if _dt.datetime.strptime(str(h["date"]), "%Y-%m-%d").date() >= today.date()),
+        None,
+    )
+    return None if nxt is None else str(nxt["date"])
+
+
+def asset_block(asset: str, zones: dict, guard: str | None = None,
+                next_halving: str | None = None) -> list[str]:
     """Render one asset's draws guarded by its syminfo match (basecurrency for crypto, ticker for equities)."""
     bear = zones["bottom"]
     dist = zones["top"]
@@ -132,6 +229,29 @@ def asset_block(asset: str, zones: dict, guard: str | None = None) -> list[str]:
     A(level_line(b4_center, "bottomCol"))
     A(level_line(c5_mid, "topCol"))
     A("")
+
+    if next_halving:
+        # The projected halving sits to the RIGHT of the last bar, so no bar can
+        # carry its bgcolor() band. A line.new() with xloc.bar_time can reach it,
+        # because its x is a timestamp rather than a bar index. Same colour, same
+        # transparency, width 2 (one bar at chart zoom) -> same marker.
+        #
+        # y must be LITERAL. A vertical line whose y comes from a series
+        # (ta.highest / ta.lowest) compiles with zero errors and then never
+        # paints in Vela: the renderer resolves a line's y per bar and drops the
+        # ones it cannot. Verified on the live chart.
+        #
+        # Both y values are the asset's own band edges, prices the script draws
+        # anyway, so the marker cannot move the price axis.
+        A(f"// {asset.upper()}: projected halving (no bar yet -> same marker, drawn as a ray)")
+        A("if showHalvings and barstate.islast")
+        A(
+            f"    line.new({ts(next_halving)}, {num(b4_low * 0.5)}, "
+            f"{ts(next_halving)}, {num(c5_high * 1.5)}, "
+            "xloc=xloc.bar_time, yloc=yloc.price, "
+            "color=color.new(halvingCol, halvingBgTransp), width=2)"
+        )
+        A("")
 
     A(f"// {asset.upper()}: average prediction markers")
     A(
@@ -190,10 +310,24 @@ def main() -> int:
     btc_df = pd.read_csv(INPUT_BTC)
     alts_df = pd.read_csv(INPUT_ALTS)
 
+    # Halving calendar is shared by every asset, so these lines are global.
+    halvings: list[dict] = []
+    if INPUT_EVENTS.exists():
+        ev = pd.read_csv(INPUT_EVENTS)
+        halvings = (
+            ev[ev["event_type"] == "halving"]
+            .sort_values("date")
+            .to_dict("records")
+        )
+    else:
+        print(f"WARNING: {INPUT_EVENTS.relative_to(ROOT)} not found; "
+              "halving lines skipped", file=sys.stderr)
+
     guards = {
         "mstr": 'syminfo.ticker == "MSTR"',
         "wgmi": 'syminfo.ticker == "WGMI"',
     }
+    halo = next_halving_date(halvings) if halvings else None
     blocks = []
     for asset in ("btc", "eth", "xrp", "sol", "mstr", "wgmi"):
         df = btc_df if asset == "btc" else alts_df[alts_df["asset"] == asset]
@@ -206,16 +340,17 @@ def main() -> int:
         if missing:
             print(f"ERROR {asset}: missing zones {missing}", file=sys.stderr)
             return 1
-        blocks.append(asset_block(asset, zones, guard=guards.get(asset)))
+        blocks.append(asset_block(asset, zones, guard=guards.get(asset),
+                                  next_halving=halo))
 
     header = [
         "// TradingView Pine Script - Crypto next-cycle (C5) zones (BTC/ETH/XRP/SOL/MSTR/WGMI)",
         f"// Generated: {datetime.now().strftime('%Y-%m-%d')} by scripts/export_tradingview_pine.py",
-        "// Sources: data/processed/next_cycle_zones.csv, data/processed/alt_next_cycle_zones.csv",
+        "// Sources: data/processed/next_cycle_zones.csv, data/processed/alt_next_cycle_zones.csv, data/events.csv",
         "// Open chart: BITSTAMP:BTCUSD / COINBASE:ETHUSD / BINANCE:XRPUSDT / BINANCE:SOLUSDT / NASDAQ:MSTR / ARCA:WGMI (1D)",
         "// Zones auto-select via syminfo.basecurrency (crypto) or syminfo.ticker (MSTR, WGMI); non-model symbols draw nothing.",
         "//@version=6",
-        'indicator("Crypto Cycle Zones (model)", overlay=true, '
+        'indicator("Crypto Cycle Zones (model) __BUILD__", overlay=true, '
         "max_boxes_count=200, max_labels_count=100, max_lines_count=50)",
         "",
         "// ---- Zone colors (pickers; transparency applied below) ----",
@@ -298,7 +433,13 @@ def main() -> int:
         '    trendOk = not volTopTrendFilter or close > ta.sma(close, 200)',
         '    not na(z) and z >= volTopThr and trendOk',
         "",
-        'volTopDailyArr = request.security_lower_tf(syminfo.tickerid, "D", f_volTopDailyOK())',
+        "// The daily detector only works when the chart timeframe is DAILY or higher.",
+        "// Requesting a lower timeframe from an intraday chart raises a runtime error",
+        "// that aborts the whole script -- which silently removed the zones and the",
+        "// halving lines on 1h/4h charts. Guard the call so it never happens.",
+        "var volTopDailyArr = array.new_bool(0)",
+        "if timeframe.in_seconds() >= 86400",
+        '    volTopDailyArr := request.security_lower_tf(syminfo.tickerid, "D", f_volTopDailyOK())',
         'bool volTopQual = timeframe.isdaily ? f_volTopDailyOK() : (array.size(volTopDailyArr) > 0 and array.includes(volTopDailyArr, true))',
         "",
         'float volTopBarDays = math.max(1.0, timeframe.in_seconds(timeframe.period) / 86400.0)',
@@ -316,13 +457,22 @@ def main() -> int:
         'alertcondition(showVolTop and volTopFiltered, title="Relevant volume spike - possible top", message="Relevant volume spike fired - possible top within +/-15 days (unconfirmed, false positives common)")',
         "",
         "const string OPACITY_GROUP = \"Element opacity (Style tab not available for drawings)\"",
-        "int boxesFillInput = input.int(95, \"Zone fill transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
-        "int boxesBorderInput = input.int(85, \"Zone border transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
-        "int outerFillInput = input.int(98, \"Outer (extended) zone fill transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int boxesFillInput = input.int(75, \"Zone fill transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int boxesBorderInput = input.int(75, \"Zone border transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int outerFillInput = input.int(85, \"Outer (extended) zone fill transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
         "int outerBorderInput = input.int(85, \"Outer (extended) zone border transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
-        "int linesInput = input.int(0, \"Reference lines transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
-        "int labelsInput = input.int(0, \"Labels transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
-        "int labelsTextInput = input.int(0, \"Label text transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int linesInput = input.int(80, \"Reference lines transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int labelsInput = input.int(80, \"Labels transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "int labelsTextInput = input.int(80, \"Label text transparency (0 = solid)\", minval = 0, maxval = 100, group = OPACITY_GROUP)",
+        "",
+        "// ---- Halving markers (one vertical line per halving date) ----",
+        'const string HALVING_GROUP = "Halving lines"',
+        'bool  showHalvings  = input.bool(true, "Show halving lines", group=HALVING_GROUP)',
+        'color halvingCol    = input.color(#22c55e, "Halving line color", group=HALVING_GROUP)',
+        'int   halvingBgTransp = input.int(92, "Halving transparency (92 = same as the volume-spike marker)", minval = 0, maxval = 100, group = OPACITY_GROUP)',
+        "",
+        "// next-halving corner marker (visible on any date range)",
+        "var table halvingTbl = table.new(position.top_right, 2, 1, bgcolor=color.new(#0b0d10, 25), frame_color=color.new(#787b86, 60), frame_width=1)",
         "",
     ]
 
@@ -331,10 +481,24 @@ def main() -> int:
         (OUT_DIR / f"{stale}.pine").unlink(missing_ok=True)
 
     lines = header[:]
+    if halvings:
+        lines += halving_block(halvings)
     lines.append("if barstate.islast")
+    if halvings:
+        lines.append("    if showHalvings")
+        lines += [("        " + ln if ln else "") for ln in halving_table_block(halvings)]
     for block in blocks:
         lines += block
     content = "\n".join(lines) + "\n"
+    # Every build carries a content-derived tag in its Pine title, so Vela's
+    # "My Scripts" list can tell two builds of this overlay apart. Re-importing
+    # a fixed name stacked indistinguishable copies of the same script on top of
+    # each other, and the chart kept silently running whichever copy came first.
+    import hashlib
+    tag = hashlib.sha1(
+        content.replace("__BUILD__", "").encode("utf-8")
+    ).hexdigest()[:6]
+    content = content.replace("__BUILD__", tag)
     atomic_write_text(OUTPUT, content, encoding="utf-8")
     print(f"wrote {OUTPUT.relative_to(ROOT).as_posix()}")
     PUBLISH_DIR.mkdir(exist_ok=True)

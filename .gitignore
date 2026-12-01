@@ -8,3 +8,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
+
+# machine-local charting session workspace: Vela/HeatCharting import staging,
+# pixel probes, watchlist session exports and notes. Carries absolute paths and
+# local-account details; regenerable from assets/pine/ + the repo pipeline.
+charting_tool/
