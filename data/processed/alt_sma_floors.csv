@@ -472,7 +472,7 @@ eth,2026-11-02,2120.980224609375,2300.11,2557.93,True,True,False,False,False,Fal
 eth,2026-11-09,1835.4952392578125,2276.98,2559.34,True,True,False,False,False,False
 eth,2026-11-16,1721.07568359375,2250.18,2559.81,True,True,False,False,False,False
 eth,2026-11-23,1654.6524658203125,2222.06,2559.85,True,True,False,False,False,False
-eth,2026-11-30,1702.22998046875,2196.07,2560.2,True,True,False,False,False,False
+eth,2026-11-30,1678.1600341796875,2195.59,2560.08,True,True,False,False,False,False
 xrp,2017-11-06,0.1973389983177185,,,False,False,False,False,False,False
 xrp,2017-11-13,0.23101599514484406,,,False,False,False,False,False,False
 xrp,2017-11-20,0.24881799519062042,,,False,False,False,False,False,False
@@ -946,7 +946,7 @@ xrp,2026-11-02,1.11046302318573,1.43,1.28,True,True,False,False,False,False
 xrp,2026-11-09,0.9746130108833313,1.41,1.29,True,True,False,False,False,False
 xrp,2026-11-16,0.9273809790611267,1.39,1.29,True,True,False,False,False,False
 xrp,2026-11-23,0.9389899969100952,1.37,1.29,True,True,False,False,False,False
-xrp,2026-11-30,0.9502000212669373,1.35,1.29,True,True,False,False,False,False
+xrp,2026-11-30,0.9394000172615051,1.35,1.29,True,True,False,False,False,False
 sol,2020-04-06,0.8825070261955261,,,False,False,False,False,False,False
 sol,2020-04-13,0.6069689989089966,,,False,False,False,False,False,False
 sol,2020-04-20,0.6355059742927551,,,False,False,False,False,False,False
@@ -1294,7 +1294,7 @@ sol,2026-11-02,86.24284362792969,95.94,113.66,True,True,False,False,False,False
 sol,2026-11-09,72.67892456054688,94.72,113.91,True,True,False,False,False,False
 sol,2026-11-16,70.57005310058594,93.49,114.14,True,True,False,False,False,False
 sol,2026-11-23,71.34329223632812,92.32,114.36,True,True,False,False,False,False
-sol,2026-11-30,73.18000030517578,91.27,114.61,True,True,False,False,False,False
+sol,2026-11-30,72.41000366210938,91.25,114.61,True,True,False,False,False,False
 mstr,1998-06-08,10.4375,,,False,False,False,False,False,False
 mstr,1998-06-15,14.0625,,,False,False,False,False,False,False
 mstr,1998-06-22,13.6875,,,False,False,False,False,False,False
@@ -2781,7 +2781,7 @@ mstr,2026-11-02,128.92999267578125,139.31,167.74,True,True,False,False,False,Fal
 mstr,2026-11-09,111.62000274658203,138.0,168.19,True,True,False,False,False,False
 mstr,2026-11-16,77.80000305175781,135.98,168.46,True,True,False,False,False,False
 mstr,2026-11-23,81.62000274658203,134.08,168.74,True,True,False,False,False,False
-mstr,2026-11-30,79.55000305175781,132.38,168.99,True,True,False,False,False,False
+mstr,2026-11-30,85.38999938964844,132.49,169.02,True,True,False,False,False,False
 wgmi,2022-02-07,26.68000030517578,,,False,False,False,False,False,False
 wgmi,2022-02-14,24.5,,,False,False,False,False,False,False
 wgmi,2022-02-21,24.459999084472656,,,False,False,False,False,False,False
@@ -3033,4 +3033,4 @@ wgmi,2026-11-02,25.700000762939453,46.64,25.9,True,True,False,False,False,False
 wgmi,2026-11-09,26.25,46.2,26.0,True,False,False,False,False,False
 wgmi,2026-11-16,20.0,45.69,26.05,True,True,False,True,False,False
 wgmi,2026-11-23,21.809999465942383,45.27,26.12,True,True,False,False,False,False
-wgmi,2026-11-30,23.31999969482422,44.91,26.19,True,True,False,False,False,False
+wgmi,2026-11-30,25.344999313354492,44.95,26.2,True,True,False,False,False,False
