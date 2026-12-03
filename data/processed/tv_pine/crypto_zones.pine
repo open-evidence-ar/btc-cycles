@@ -1,10 +1,10 @@
 // TradingView Pine Script - Crypto next-cycle (C5) zones (BTC/ETH/XRP/SOL/MSTR/WGMI)
-// Generated: 2026-12-02 by scripts/export_tradingview_pine.py
+// Generated: 2026-12-03 by scripts/export_tradingview_pine.py
 // Sources: data/processed/next_cycle_zones.csv, data/processed/alt_next_cycle_zones.csv, data/events.csv
 // Open chart: BITSTAMP:BTCUSD / COINBASE:ETHUSD / BINANCE:XRPUSDT / BINANCE:SOLUSDT / NASDAQ:MSTR / ARCA:WGMI (1D)
 // Zones auto-select via syminfo.basecurrency (crypto) or syminfo.ticker (MSTR, WGMI); non-model symbols draw nothing.
 //@version=6
-indicator("Crypto Cycle Zones (model) 1506b5", overlay=true, max_boxes_count=200, max_labels_count=100, max_lines_count=50)
+indicator("Crypto Cycle Zones (model) ea73ff", overlay=true, max_boxes_count=200, max_labels_count=100, max_lines_count=50)
 
 // ---- Zone colors (pickers; transparency applied below) ----
 const string ZONE_COLORS_GROUP = "Zone colors"
