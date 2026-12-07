@@ -713,6 +713,35 @@ What genuinely still fails for these two is band-**edge** ordering
 (`top.price_low >= bottom.price_high`), pinned in
 `test_c5_top_band_sits_above_b4_band`.
 
+##### R-12.  Static per-chart PNG SHA pins retired; gate re-renders instead (I-13)
+
+- **Rule/change.** The I-13 / I-17.4 determinism gates pinned every committed
+  PNG's SHA-256 in `tests/chart_snapshots.json`. Static pins are wrong for a
+  data-driven repo: the renderer is byte-deterministic for unchanged inputs
+  (verified 2026-12-07: two consecutive `build_charts.py` runs produced
+  identical bytes; PNG chunks are only IHDR/IDAT/IEND — no timestamps or
+  metadata), so every legitimate refresh necessarily changes the pixels and
+  re-stales every pin. The pins are retired. `tests/conftest.py` now exposes a
+  session fixture `rendered_chart_hashes` that repoints
+  `build_charts.CHARTS_DIR` at a session temp dir, calls the new
+  `build_charts.build_all_charts()` (the former `__main__` body), and returns
+  `{png: sha256}` for the fresh render; `assets/charts` is never touched.
+  `test_png_determinism`, `test_all_chart_pngs_rendered` and the gate-ID
+  tests `test_charts_c8_c9_snapshot_determinism` /
+  `test_charts_c8g_snapshot_determinism` compare those hashes with the
+  committed PNGs. A data refresh therefore needs **no pin update**.
+- **Evidence.** On 2026-12-07 the refresh made `C-SMA/C8/C8g` PNGs mismatch
+  their pins (e.g. `9276a54c…` → `b84ff42a…`) while re-renders stayed
+  byte-stable, proving the pins tracked data, not nondeterminism. Rendered
+  bytes differ across operating systems (fonts, anti-aliasing,
+  kaleido/Chromium), so byte comparison is gated on a one-line platform
+  marker `tests/chart_platform.json` (`{"platform": "windows"}`); on any
+  other platform both sets are validated as non-trivial PNGs instead. The
+  platform-specific failure message points at
+  `python scripts/build_charts.py` as the fix for genuinely stale committed
+  charts. Targeted gate: 25 passed (`test_charts.py`, the two alt-timing
+  determinism gates, `test_volume_flush.py`).
+
 ##### R-6.  Macro assets become cycle-tied; gold (GC=F) added (I-19, I-19b)
 
 R-4's assumption that macro assets (SPX/NDX/DXY/TLT) are NOT cycle-tied
@@ -952,7 +981,7 @@ Each row🗺️ maps directly to one of the increments in §9.1. The rightmost c
 | I-10 | `tests/test_zones.py` — 4 zones (bear_bottom, accumulation, distribution, exit) have base bands contained in outer bands; zones don't overlap on calendar axis | `pytest test_zones.py` | Check forward-range integrity |
 | I-11 | `tests/test_backtest.py` — date error < 200d on ≥2 of 3 cycles for `D_halving_to_final_top`; price-magnitude error < $threshold; LOOCO matrix complete | `pytest test_backtest.py` | If backtest fails materially, escalate to design review (the framework may need a regime-aware prior) |
 | I-12 | `tests/test_regime_robustness.py` — phase-conditional correlation sign flips on ≤2 of 4 phases for each regime | `pytest test_regime_robustness.py` | Document regime sensitivity as a published caveat, not a failure |
-| I-13 | `tests/test_charts.py` — 7 HTML files present, with embedded Plotly JSON; 7 PNG snapshots byte-stable across re-runs (sha256 stored in `tests/chart_snapshots.json`) | `pytest test_charts.py` | Set matplotlib / plotly seeds; deterministic themes |
+| I-13 | `tests/test_charts.py` — 7 HTML files present, with embedded Plotly JSON; PNG determinism is a **dynamic re-render check**: the session fixture in `tests/conftest.py` re-renders every chart from the current derived data into a temp dir (`build_charts.build_all_charts()`) and asserts byte-equality with the committed `assets/charts/*.png` — no stored per-chart hashes; the platform that produced the committed PNGs is a one-line marker in `tests/chart_platform.json` (byte compare only where it matches, PNG signature/size check elsewhere) | `pytest test_charts.py` | Set matplotlib / plotly seeds; deterministic themes |
 | I-14 | `tests/test_jekyll_build.py` — jekyll build clean; every section has ≥1 chart include resolving; provenance footer present; no broken internal links | `pytest test_jekyll_build.py` | Fix prose; do not edit chart artifacts |
 | I-15 | Green CI pipeline end-to-end on `main` after clean clone; total runtime < 10 min on GitHub-hosted runner | n/a (CI itself) | Profile slow tests; cache Jekyll bundler; investigate flakiness |
 | I-16 | Manual 16-item checklist (see §10.2 below) | n/a (human) | Block release until checklist passes |

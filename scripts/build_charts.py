@@ -3355,7 +3355,14 @@ def build_c_sma():
 
 
 # Build all charts
-if __name__ == "__main__":
+def build_all_charts():
+    """Render every chart (C1..C9, C8* variants, C-SMA) into CHARTS_DIR.
+
+    Single entry point used by the CLI (``python scripts/build_charts.py``)
+    and by the session-scoped ``rendered_chart_hashes`` pytest fixture, which
+    repoints CHARTS_DIR at a temp dir to re-render without touching
+    assets/charts.
+    """
     print("Building charts...")
     build_c1()
     build_c2()
@@ -3375,3 +3382,7 @@ if __name__ == "__main__":
     build_c9()
     build_c_sma()
     print("All charts built in assets/charts/")
+
+
+if __name__ == "__main__":
+    build_all_charts()

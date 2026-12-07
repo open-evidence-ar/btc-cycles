@@ -122,14 +122,52 @@ def test_convergence_state_for_open_cycles():
 
 
 def test_no_canonical_zone_widening():
-    # volume_flush must NOT have rewritten zone CSVs: b4 outer ends for assets
-    # with an expired clock are unchanged from the committed baseline values.
-    # Guard: at least one open cycle is expired_clock (BTC) -- documents that
-    # the pattern is currently failing, not silently promoted.
-    df = pd.read_csv(CSV)
-    open_ = df[df["bottom_status"] == "open (low-to-date)"]
-    assert (open_["flush_state"] == "expired_clock").any(), \
-        "expected at least one expired_clock open cycle"
+    """volume_flush must never invent or widen a canonical B4 window.
+
+    The old guard asserted an existence claim ("at least one open cycle is
+    expired_clock") -- that was data-dependent: it went red the moment the
+    clock stopped expiring, i.e. it tested today's data rather than the
+    builder's contract, so it has been retired. The real invariant is checked
+    instead: every b4_outer_end the builder publishes must equal the canonical
+    bottom-zone outer_end, and re-running the builder must leave both zone
+    CSVs byte-identical (it reads zones only, never writes them).
+    """
+    import subprocess
+    import sys
+
+    btc_zones = ROOT / "data" / "processed" / "next_cycle_zones.csv"
+    alt_zones = ROOT / "data" / "processed" / "alt_next_cycle_zones.csv"
+
+    # Canonical B4 outer ends, straight from the zone CSVs.
+    canonical = {}
+    btc = pd.read_csv(btc_zones, keep_default_na=False)
+    btc_bottom = btc[btc["zone"] == "bottom"]
+    assert len(btc_bottom) == 1, "expected exactly one BTC bottom zone row"
+    canonical["btc"] = str(btc_bottom.iloc[0]["outer_end"])
+    alts = pd.read_csv(alt_zones, keep_default_na=False)
+    for _, r in alts[alts["zone"] == "bottom"].iterrows():
+        canonical[str(r["asset"]).lower()] = str(r["outer_end"])
+
+    # No row may carry an end date the zone CSVs do not authorise.
+    df = pd.read_csv(CSV, keep_default_na=False)
+    assert len(df) > 0, "volume_flush.csv is empty"
+    mismatches = []
+    for _, r in df.iterrows():
+        asset = str(r["asset"]).lower()
+        assert asset in canonical, f"{asset}: no canonical bottom zone row"
+        if str(r["b4_outer_end"]) != canonical[asset]:
+            mismatches.append((asset, r["cycle"], r["b4_outer_end"], canonical[asset]))
+    assert not mismatches, (
+        "b4_outer_end diverges from canonical zone CSV (invented/widened end "
+        f"date): {mismatches}"
+    )
+
+    # The builder reads the zone CSVs only; a re-run must not rewrite them.
+    before = {p: p.read_bytes() for p in (btc_zones, alt_zones)}
+    subprocess.run([sys.executable, "scripts/build_volume_flush.py"],
+                   check=True, capture_output=True)
+    for p, blob in before.items():
+        assert p.read_bytes() == blob, f"{p} was rewritten by build_volume_flush.py"
 
 
 def test_json_matches_csv():
