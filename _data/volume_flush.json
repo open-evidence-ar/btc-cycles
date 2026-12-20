@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-14",
+  "generated": "2026-12-20",
   "top_confirmation": {
     "closed_tops": 17,
     "confirmed": 11,
@@ -20,7 +20,7 @@
       "red_cluster_days": 3,
       "red_cluster_down": 3,
       "lag_days": 0,
-      "volume_regime_pct": 181.7,
+      "volume_regime_pct": 122.7,
       "flush_state": "conflict",
       "b4_outer_end": "2026-11-16",
       "c5_top_window": [
@@ -37,7 +37,7 @@
       "red_cluster_days": 3,
       "red_cluster_down": 3,
       "lag_days": 0,
-      "volume_regime_pct": 118.5,
+      "volume_regime_pct": 79.8,
       "flush_state": "conflict",
       "b4_outer_end": "2026-10-21",
       "c5_top_window": [
@@ -49,12 +49,12 @@
     {
       "asset": "xrp",
       "cycle": "C4",
-      "low_to_date": "2026-12-04",
+      "low_to_date": "2026-12-16",
       "red_cluster_end": "2026-12-04",
       "red_cluster_days": 2,
       "red_cluster_down": 2,
-      "lag_days": 0,
-      "volume_regime_pct": 92.7,
+      "lag_days": 12,
+      "volume_regime_pct": 59.6,
       "flush_state": "conflict",
       "b4_outer_end": "2026-09-16",
       "c5_top_window": [
@@ -66,12 +66,12 @@
     {
       "asset": "sol",
       "cycle": "C4",
-      "low_to_date": "2026-12-05",
+      "low_to_date": "2026-12-16",
       "red_cluster_end": "2026-12-05",
       "red_cluster_days": 3,
       "red_cluster_down": 3,
-      "lag_days": 0,
-      "volume_regime_pct": 124.7,
+      "lag_days": 11,
+      "volume_regime_pct": 82.7,
       "flush_state": "agree",
       "b4_outer_end": "2027-03-29",
       "c5_top_window": [
@@ -83,12 +83,12 @@
     {
       "asset": "mstr",
       "cycle": "C4",
-      "low_to_date": "2026-12-11",
+      "low_to_date": "2026-12-16",
       "red_cluster_end": "2026-12-04",
       "red_cluster_days": 2,
       "red_cluster_down": 2,
-      "lag_days": 7,
-      "volume_regime_pct": 150.6,
+      "lag_days": 12,
+      "volume_regime_pct": 156.4,
       "flush_state": "agree",
       "b4_outer_end": "2027-03-29",
       "c5_top_window": [
@@ -105,7 +105,7 @@
       "red_cluster_days": 0,
       "red_cluster_down": 0,
       "lag_days": null,
-      "volume_regime_pct": 106.9,
+      "volume_regime_pct": 104.0,
       "flush_state": "no_cluster_yet",
       "b4_outer_end": "2028-01-24",
       "c5_top_window": [
