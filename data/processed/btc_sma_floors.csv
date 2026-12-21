@@ -799,4 +799,5 @@ date,close,sma_50w,sma_200w,below_sma_50w,below_sma_200w,event_first_below_50w,e
 2026-11-23,59942.1,73841.66,68350.09,True,True,False,False,False,False
 2026-11-30,46405.63,72997.05,68467.43,True,True,False,False,False,False
 2026-12-07,47577.02,72191.19,68596.37,True,True,False,False,False,False
-2026-12-14,46518.29,71291.54,68707.48,True,True,False,False,False,False
+2026-12-14,46406.22,71289.3,68706.92,True,True,False,False,False,False
+2026-12-21,44752.01,70366.9,68812.87,True,True,False,False,False,False
