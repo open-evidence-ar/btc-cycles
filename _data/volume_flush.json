@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22",
+  "generated": "2026-12-23",
   "top_confirmation": {
     "closed_tops": 17,
     "confirmed": 11,
@@ -20,7 +20,7 @@
       "red_cluster_days": 3,
       "red_cluster_down": 3,
       "lag_days": 0,
-      "volume_regime_pct": 111.6,
+      "volume_regime_pct": 104.9,
       "flush_state": "conflict",
       "b4_outer_end": "2026-11-16",
       "c5_top_window": [
@@ -37,7 +37,7 @@
       "red_cluster_days": 3,
       "red_cluster_down": 3,
       "lag_days": 0,
-      "volume_regime_pct": 76.5,
+      "volume_regime_pct": 76.8,
       "flush_state": "conflict",
       "b4_outer_end": "2026-10-21",
       "c5_top_window": [
@@ -54,7 +54,7 @@
       "red_cluster_days": 2,
       "red_cluster_down": 2,
       "lag_days": 12,
-      "volume_regime_pct": 58.2,
+      "volume_regime_pct": 59.5,
       "flush_state": "conflict",
       "b4_outer_end": "2026-09-16",
       "c5_top_window": [
@@ -71,7 +71,7 @@
       "red_cluster_days": 3,
       "red_cluster_down": 3,
       "lag_days": 11,
-      "volume_regime_pct": 78.5,
+      "volume_regime_pct": 80.8,
       "flush_state": "agree",
       "b4_outer_end": "2027-03-29",
       "c5_top_window": [
@@ -88,7 +88,7 @@
       "red_cluster_days": 2,
       "red_cluster_down": 2,
       "lag_days": 12,
-      "volume_regime_pct": 154.6,
+      "volume_regime_pct": 154.7,
       "flush_state": "agree",
       "b4_outer_end": "2027-03-29",
       "c5_top_window": [
