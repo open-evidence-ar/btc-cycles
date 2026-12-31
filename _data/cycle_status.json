@@ -69,7 +69,7 @@
     "BTC": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-30",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "Projected B4 band failed its own cross-check (Stage 1 vs Stage 2 disagree by >15%); the published corridor is their union and carries that disagreement.",
         "band_cross_check_ok": "False",
         "band_price_high": "$53,673",
@@ -595,15 +595,15 @@
           "date": "2026-12-17"
         },
         {
-          "close": 48776.68,
-          "date": "2026-12-30"
+          "close": 50652.63,
+          "date": "2026-12-31"
         }
       ]
     },
     "ETH": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-30",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "",
         "band_cross_check_ok": "",
         "band_price_high": "$2,092",
@@ -1200,15 +1200,15 @@
           "date": "2026-12-26"
         },
         {
-          "close": 1578.49,
-          "date": "2026-12-30"
+          "close": 1631.58,
+          "date": "2026-12-31"
         }
       ]
     },
     "MSTR": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "",
         "band_cross_check_ok": "",
         "band_price_high": "$121.44",
@@ -1801,15 +1801,15 @@
           "date": "2026-12-22"
         },
         {
-          "close": 62.61,
-          "date": "2026-12-29"
+          "close": 66.8648,
+          "date": "2026-12-31"
         }
       ]
     },
     "SOL": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-30",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "",
         "band_cross_check_ok": "",
         "band_price_high": "$67.12",
@@ -2406,15 +2406,15 @@
           "date": "2026-12-26"
         },
         {
-          "close": 60.34,
-          "date": "2026-12-30"
+          "close": 61.22,
+          "date": "2026-12-31"
         }
       ]
     },
     "WGMI": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-29",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "",
         "band_cross_check_ok": "",
         "band_price_high": "$18.48",
@@ -2999,15 +2999,15 @@
           "date": "2026-12-22"
         },
         {
-          "close": 22.46,
-          "date": "2026-12-29"
+          "close": 21.0,
+          "date": "2026-12-31"
         }
       ]
     },
     "XRP": {
       "anchored_on": "observed C4 top",
       "bottom_tracking": {
-        "as_of": "2026-12-30",
+        "as_of": "2026-12-31",
         "band_cross_check_note": "",
         "band_cross_check_ok": "",
         "band_price_high": "$0.9113",
@@ -3604,8 +3604,8 @@
           "date": "2026-12-26"
         },
         {
-          "close": 0.7542,
-          "date": "2026-12-30"
+          "close": 0.7492,
+          "date": "2026-12-31"
         }
       ]
     }
@@ -3613,7 +3613,7 @@
   "btc": {
     "anchored_on": "observed C4 top",
     "bottom_tracking": {
-      "as_of": "2026-12-30",
+      "as_of": "2026-12-31",
       "band_cross_check_note": "Projected B4 band failed its own cross-check (Stage 1 vs Stage 2 disagree by >15%); the published corridor is their union and carries that disagreement.",
       "band_cross_check_ok": "False",
       "band_price_high": "$53,673",
@@ -4139,8 +4139,8 @@
         "date": "2026-12-17"
       },
       {
-        "close": 48776.68,
-        "date": "2026-12-30"
+        "close": 50652.63,
+        "date": "2026-12-31"
       }
     ]
   },
